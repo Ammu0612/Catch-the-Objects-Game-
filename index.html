@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catch the Objects - Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+        }
+
+        .container {
+            position: relative;
+            width: 600px;
+            height: 700px;
+            background: linear-gradient(180deg, #87ceeb 0%, #e0f6ff 100%);
+            border: 3px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .score-board {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .score-board div {
+            margin: 5px 0;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .score {
+            color: #667eea;
+            font-size: 20px;
+        }
+
+        .lives {
+            color: #e74c3c;
+            font-size: 18px;
+        }
+
+        .level {
+            color: #27ae60;
+            font-size: 18px;
+        }
+
+        .timer {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 20px;
+            color: #667eea;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .player {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 10px;
+            bottom: 10px;
+            left: 270px;
+            cursor: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            user-select: none;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);
+            transition: left 0.05s linear;
+        }
+
+        .player::after {
+            content: "🎮";
+            font-size: 35px;
+        }
+
+        .object {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            user-select: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            animation: fall linear forwards;
+        }
+
+        .object.gold {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            border: 2px solid #ffa500;
+        }
+
+        .object.silver {
+            background: linear-gradient(135deg, #c0c0c0 0%, #e8e8e8 100%);
+            border: 2px solid #808080;
+        }
+
+        .object.bronze {
+            background: linear-gradient(135deg, #cd7f32 0%, #d4a574 100%);
+            border: 2px solid #8b4513;
+        }
+
+        .object.bomb {
+            background: radial-gradient(circle at 30% 30%, #333, #000);
+            border: 2px solid #ff0000;
+            animation: spin 0.5s linear infinite, fall linear forwards;
+        }
+
+        .object.bomb::before {
+            content: "💣";
+            position: absolute;
+            font-size: 20px;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(700px);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .game-over-screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 200;
+            border-radius: 10px;
+        }
+
+        .game-over-screen.hidden {
+            display: none;
+        }
+
+        .game-over-content {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-over-content h1 {
+            font-size: 48px;
+            color: #e74c3c;
+            margin-bottom: 20px;
+        }
+
+        .game-over-content p {
+            font-size: 24px;
+            color: #333;
+            margin: 10px 0;
+        }
+
+        .game-over-content button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+
+        .game-over-content button:hover {
+            transform: scale(1.05);
+        }
+
+        .start-screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 300;
+            border-radius: 10px;
+        }
+
+        .start-screen.hidden {
+            display: none;
+        }
+
+        .start-content {
+            text-align: center;
+            background: white;
+            padding: 50px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .start-content h1 {
+            font-size: 52px;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .start-content p {
+            font-size: 18px;
+            color: #666;
+            margin: 15px 0;
+            line-height: 1.6;
+        }
+
+        .start-content button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: transform 0.2s;
+        }
+
+        .start-content button:hover {
+            transform: scale(1.08);
+        }
+
+        .combo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 36px;
+            font-weight: bold;
+            color: #ffd700;
+            pointer-events: none;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            z-index: 50;
+            animation: comboFloat 1s ease-out forwards;
+        }
+
+        @keyframes comboFloat {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -150%) scale(1.5);
+            }
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #666;
+            max-width: 250px;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="gameContainer">
+        <div class="start-screen" id="startScreen">
+            <div class="start-content">
+                <h1>🎮 Catch Objects</h1>
+                <p>Move your paddle with the mouse or arrow keys</p>
+                <p style="font-size: 16px; color: #999;">
+                    🟡 Gold = 10 points<br>
+                    ⚪ Silver = 5 points<br>
+                    🟠 Bronze = 2 points<br>
+                    💣 Bomb = Lose a Life
+                </p>
+                <p style="font-size: 14px; color: #999;">Complete levels and reach high scores!</p>
+                <button onclick="startGame()">START GAME</button>
+            </div>
+        </div>
+
+        <div class="score-board">
+            <div>Score: <span class="score" id="score">0</span></div>
+            <div>Lives: <span class="lives" id="lives">3</span></div>
+            <div>Level: <span class="level" id="level">1</span></div>
+        </div>
+
+        <div class="timer" id="timer">60s</div>
+
+        <div class="player" id="player"></div>
+
+        <div class="instructions">Use mouse or arrow keys to move</div>
+
+        <div class="game-over-screen hidden" id="gameOverScreen">
+            <div class="game-over-content">
+                <h1 id="gameOverTitle">Game Over!</h1>
+                <p>Final Score: <span id="finalScore">0</span></p>
+                <p>Level Reached: <span id="finalLevel">1</span></p>
+                <button onclick="restartGame()">PLAY AGAIN</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const gameContainer = document.getElementById('gameContainer');
+        const playerElement = document.getElementById('player');
+        const scoreDisplay = document.getElementById('score');
+        const livesDisplay = document.getElementById('lives');
+        const levelDisplay = document.getElementById('level');
+        const timerDisplay = document.getElementById('timer');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startScreen = document.getElementById('startScreen');
+
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let combo = 0;
+        let playerX = 270;
+        let gameRunning = false;
+        let timeLeft = 60;
+        let spawnRate = 1500;
+        let gameSpeed = 3;
+
+        // Mouse tracking
+        document.addEventListener('mousemove', (e) => {
+            if (!gameRunning) return;
+            const containerRect = gameContainer.getBoundingClientRect();
+            const mouseX = e.clientX - containerRect.left;
+            
+            if (mouseX >= 0 && mouseX <= containerRect.width) {
+                playerX = Math.max(0, Math.min(mouseX - 30, containerRect.width - 60));
+                playerElement.style.left = playerX + 'px';
+            }
+        });
+
+        // Keyboard controls
+        let keyState = {};
+        document.addEventListener('keydown', (e) => {
+            keyState[e.key] = true;
+            if (gameRunning && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keyState[e.key] = false;
+        });
+
+        function updatePlayerPosition() {
+            if (keyState['ArrowLeft']) {
+                playerX = Math.max(0, playerX - 8);
+            }
+            if (keyState['ArrowRight']) {
+                playerX = Math.min(540, playerX + 8);
+            }
+            playerElement.style.left = playerX + 'px';
+        }
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            level = 1;
+            combo = 0;
+            timeLeft = 60;
+            spawnRate = 1500;
+            gameSpeed = 3;
+            updateUI();
+            spawnObjects();
+            gameLoop();
+            startTimer();
+        }
+
+        function spawnObjects() {
+            if (!gameRunning) return;
+
+            const types = ['gold', 'silver', 'bronze'];
+            const randomType = types[Math.floor(Math.random() * types.length)];
+            const isBomb = Math.random() < 0.1 + (level * 0.02);
+
+            const object = document.createElement('div');
+            object.className = `object ${isBomb ? 'bomb' : randomType}`;
+            
+            if (!isBomb) {
+                object.textContent = randomType === 'gold' ? '🟡' : randomType === 'silver' ? '⚪' : '🟠';
+            }
+
+            const randomX = Math.random() * 560;
+            object.style.left = randomX + 'px';
+            object.style.top = '-40px';
+            object.style.animationDuration = (4 / gameSpeed) + 's';
+
+            gameContainer.appendChild(object);
+
+            let caught = false;
+            const checkCollision = setInterval(() => {
+                if (!gameRunning || caught) {
+                    clearInterval(checkCollision);
+                    return;
+                }
+
+                const objectRect = object.getBoundingClientRect();
+                const playerRect = playerElement.getBoundingClientRect();
+                const containerRect = gameContainer.getBoundingClientRect();
+
+                if (!(objectRect.right < playerRect.left ||
+                    objectRect.left > playerRect.right ||
+                    objectRect.bottom < playerRect.top ||
+                    objectRect.top > playerRect.bottom)) {
+
+                    caught = true;
+                    clearInterval(checkCollision);
+
+                    if (isBomb) {
+                        lives--;
+                        playComboText('💥');
+                        combo = 0;
+                    } else {
+                        const points = randomType === 'gold' ? 10 : randomType === 'silver' ? 5 : 2;
+                        score += points * (1 + Math.floor(combo / 5));
+                        combo++;
+
+                        if (combo % 5 === 0) {
+                            playComboText(`🔥 COMBO x${combo}!`);
+                        }
+
+                        if (score % 100 < points) {
+                            levelUp();
+                        }
+                    }
+
+                    updateUI();
+                    object.remove();
+                } else if (objectRect.top > containerRect.height) {
+                    clearInterval(checkCollision);
+                    object.remove();
+                    combo = 0;
+                }
+            }, 20);
+
+            setTimeout(() => spawnObjects(), spawnRate);
+        }
+
+        function playComboText(text) {
+            const comboElement = document.createElement('div');
+            comboElement.className = 'combo';
+            comboElement.textContent = text;
+            gameContainer.appendChild(comboElement);
+            setTimeout(() => comboElement.remove(), 1000);
+        }
+
+        function levelUp() {
+            level++;
+            spawnRate = Math.max(700, 1500 - level * 100);
+            gameSpeed = Math.min(5, 3 + level * 0.3);
+            updateUI();
+        }
+
+        function gameLoop() {
+            if (gameRunning) {
+                updatePlayerPosition();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function startTimer() {
+            const timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft + 's';
+
+                if (timeLeft <= 0 || lives <= 0) {
+                    clearInterval(timerInterval);
+                    gameRunning = false;
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function updateUI() {
+            scoreDisplay.textContent = score;
+            livesDisplay.textContent = lives;
+            levelDisplay.textContent = level;
+        }
+
+        function endGame() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalLevel').textContent = level;
+            document.getElementById('gameOverTitle').textContent = lives <= 0 ? 'Game Over!' : 'Time\'s Up!';
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        function restartGame() {
+            gameOverScreen.classList.add('hidden');
+            
+            // Remove all objects
+            document.querySelectorAll('.object').forEach(obj => obj.remove());
+            document.querySelectorAll('.combo').forEach(combo => combo.remove());
+            
+            startGame();
+        }
+    </script>
+</body>
+</html>
